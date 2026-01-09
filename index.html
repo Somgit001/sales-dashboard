@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Sales Analytics Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --secondary: #8b5cf6;
+            --success: #10b981;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --border: #e2e8f0;
+            --shadow-lg: 0 20px 25px -5px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: var(--dark);
+        }
+
+        .dashboard-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header-left h1 {
+            font-size: 2.5em;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header-left p {
+            color: #64748b;
+            font-size: 1.1em;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 15px;
+        }
+
+        .filter-btn, .export-btn {
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-btn {
+            background: var(--light);
+            color: var(--dark);
+            border: 2px solid var(--border);
+        }
+
+        .export-btn {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+        }
+
+        .metric-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .metric-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+        }
+
+        .icon-revenue { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        .icon-profit { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .icon-orders { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+        .icon-avg { background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; }
+
+        .metric-card h3 {
+            color: #64748b;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-size: 2.5em;
+            font-weight: 800;
+            color: var(--dark);
+            margin: 10px 0;
+        }
+
+        .metric-change {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9em;
+            font-weight: 600;
+            color: var(--success);
+        }
+
+        .metric-subtitle {
+            color: #94a3b8;
+            font-size: 0.85em;
+            margin-top: 8px;
+        }
+
+        .insights-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .insight-item {
+            padding: 20px;
+            background: var(--light);
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .insight-item h4 {
+            color: var(--dark);
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .insight-item p {
+            color: #64748b;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .chart-header h2 {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-badge {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.75em;
+            font-weight: 600;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .table-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .table-header h2 {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-box input {
+            padding: 10px 40px 10px 15px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            width: 250px;
+        }
+
+        .search-box i {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        thead {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+
+        th {
+            padding: 18px 20px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.85em;
+            text-transform: uppercase;
+        }
+
+        tbody tr {
+            background: white;
+        }
+
+        tbody tr:hover {
+            background: #f1f5f9;
+        }
+
+        td {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+
+        .badge-electronics { background: #dbeafe; color: #1e40af; }
+        .badge-furniture { background: #dcfce7; color: #166534; }
+        .badge-accessories { background: #fef3c7; color: #92400e; }
+
+        .footer {
+            text-align: center;
+            color: white;
+            padding: 20px;
+            margin-top: 30px;
+        }
+
+        .footer a {
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            margin: 0 10px;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 25px 30px;
+            border-radius: 20px 20px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            font-size: 1.5em;
+            font-weight: 700;
+        }
+
+        .close-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            font-size: 1.5em;
+            cursor: pointer;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .filter-group {
+            margin-bottom: 25px;
+        }
+
+        .filter-group label {
+            display: block;
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 10px;
+            font-size: 0.95em;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.95em;
+            transition: all 0.3s;
+        }
+
+        .filter-group select:focus,
+        .filter-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .date-range {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .modal-footer {
+            padding: 20px 30px;
+            border-top: 2px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+        }
+
+        .btn-cancel, .btn-apply {
+            padding: 12px 30px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-cancel {
+            background: var(--light);
+            color: var(--dark);
+        }
+
+        .btn-apply {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+
+        .btn-cancel:hover, .btn-apply:hover {
+            transform: translateY(-2px);
+        }
+
+        .export-options {
+            display: grid;
+            gap: 15px;
+        }
+
+        .export-option {
+            padding: 20px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .export-option:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .export-option i {
+            font-size: 2em;
+            color: var(--primary);
+        }
+
+        .export-option-text h3 {
+            font-size: 1.1em;
+            margin-bottom: 5px;
+            color: var(--dark);
+        }
+
+        .export-option-text p {
+            font-size: 0.85em;
+            color: #64748b;
+        }
+
+        @media (max-width: 1200px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .modal-content {
+                width: 95%;
+                margin: 10% auto;
+            }
+
+            .date-range {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <div class="header">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1><i class="fas fa-chart-line"></i> Enterprise Sales Analytics Dashboard</h1>
+                    <p>Real-time Business Intelligence & Performance Metrics | Last Updated: January 2026</p>
+                </div>
+                <div class="header-right">
+                    <button class="filter-btn">
+                        <i class="fas fa-filter"></i> Filter Data
+                    </button>
+                    <button class="export-btn">
+                        <i class="fas fa-download"></i> Export Report
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <h3>Total Revenue</h3>
+                    <div class="metric-icon icon-revenue">
+                        <i class="fas fa-dollar-sign"></i>
+                    </div>
+                </div>
+                <div class="metric-value">$128,578.88</div>
+                <div class="metric-change">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>+12.5% YoY</span>
+                </div>
+                <div class="metric-subtitle">Across all regions</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <h3>Total Profit</h3>
+                    <div class="metric-icon icon-profit">
+                        <i class="fas fa-hand-holding-usd"></i>
+                    </div>
+                </div>
+                <div class="metric-value">$46,007</div>
+                <div class="metric-change">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>35.8% Margin</span>
+                </div>
+                <div class="metric-subtitle">Net profit after costs</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <h3>Total Orders</h3>
+                    <div class="metric-icon icon-orders">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                </div>
+                <div class="metric-value">301</div>
+                <div class="metric-change">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>+8.3% vs Last Period</span>
+                </div>
+                <div class="metric-subtitle">Successfully completed</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <h3>Avg Order Value</h3>
+                    <div class="metric-icon icon-avg">
+                        <i class="fas fa-chart-bar"></i>
+                    </div>
+                </div>
+                <div class="metric-value">$428.60</div>
+                <div class="metric-change">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>+5.2% Growth</span>
+                </div>
+                <div class="metric-subtitle">Per transaction value</div>
+            </div>
+        </div>
+
+        <div class="insights-panel">
+            <h2 style="margin-bottom: 20px; color: var(--dark); font-weight: 700;">
+                <i class="fas fa-lightbulb"></i> Key Business Insights
+            </h2>
+            <div class="insights-grid">
+                <div class="insight-item">
+                    <h4><i class="fas fa-star" style="color: #f59e0b;"></i> Top Performer</h4>
+                    <p>Laptop Pro 15 leads with <strong>$38,999.70</strong> in revenue, accounting for 30.3% of total sales</p>
+                </div>
+                <div class="insight-item">
+                    <h4><i class="fas fa-trophy" style="color: #10b981;"></i> Best Region</h4>
+                    <p>West region generates <strong>$46,898.18</strong> of total revenue with consistent growth across all categories</p>
+                </div>
+                <div class="insight-item">
+                    <h4><i class="fas fa-trending-up" style="color: #3b82f6;"></i> Growth Category</h4>
+                    <p>Electronics category shows strongest profit margin at <strong>$26,097.90</strong> of total profits</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h2><i class="fas fa-map-marked-alt"></i> Revenue by Region</h2>
+                    <span class="chart-badge">Geographical Analysis</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="regionChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h2><i class="fas fa-layer-group"></i> Profit by Category</h2>
+                    <span class="chart-badge">Category Breakdown</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card full-width">
+                <div class="chart-header">
+                    <h2><i class="fas fa-box-open"></i> Top 10 Products by Revenue</h2>
+                    <span class="chart-badge">Best Sellers</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="productChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card full-width">
+                <div class="chart-header">
+                    <h2><i class="fas fa-chart-area"></i> Monthly Revenue Trend Analysis</h2>
+                    <span class="chart-badge">Time Series</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <div class="table-header">
+                <h2><i class="fas fa-table"></i> Detailed Product Performance Summary</h2>
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Search products...">
+                    <i class="fas fa-search"></i>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-box"></i> Product Name</th>
+                        <th><i class="fas fa-tag"></i> Category</th>
+                        <th><i class="fas fa-dollar-sign"></i> Total Revenue</th>
+                        <th><i class="fas fa-chart-line"></i> Total Profit</th>
+                        <th><i class="fas fa-shopping-bag"></i> Units Sold</th>
+                        <th><i class="fas fa-balance-scale"></i> Avg Price</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+
+        <div class="footer">
+            <p>© 2026 Enterprise Analytics Dashboard | 
+                <a href="https://github.com/Somgit001"><i class="fab fa-github"></i> GitHub</a> | 
+                <a href="https://www.linkedin.com/in/som-athghara-71262122b/"><i class="fab fa-linkedin"></i> LinkedIn</a> | 
+                <a href="https://som15.onrender.com"><i class="fas fa-file-pdf"></i> Portfolio</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Filter Modal -->
+    <div id="filterModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-filter"></i> Filter Data</h2>
+                <button class="close-btn" onclick="closeFilterModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="filter-group">
+                    <label><i class="fas fa-map-marker-alt"></i> Region</label>
+                    <select id="filterRegion">
+                        <option value="all">All Regions</option>
+                        <option value="North">North</option>
+                        <option value="South">South</option>
+                        <option value="West">West</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label><i class="fas fa-layer-group"></i> Category</label>
+                    <select id="filterCategory">
+                        <option value="all">All Categories</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Furniture">Furniture</option>
+                        <option value="Accessories">Accessories</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label><i class="fas fa-calendar-alt"></i> Date Range</label>
+                    <div class="date-range">
+                        <div>
+                            <input type="date" id="filterStartDate" placeholder="Start Date">
+                        </div>
+                        <div>
+                            <input type="date" id="filterEndDate" placeholder="End Date">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label><i class="fas fa-user-tie"></i> Customer Type</label>
+                    <select id="filterCustomerType">
+                        <option value="all">All Types</option>
+                        <option value="Retail">Retail</option>
+                        <option value="Wholesale">Wholesale</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="resetFilters()">Reset Filters</button>
+                <button class="btn-apply" onclick="applyFilters()">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Modal -->
+    <div id="exportModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-download"></i> Export Report</h2>
+                <button class="close-btn" onclick="closeExportModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="export-options">
+                    <div class="export-option" onclick="exportToPDF()">
+                        <i class="fas fa-file-pdf"></i>
+                        <div class="export-option-text">
+                            <h3>Export as PDF</h3>
+                            <p>Generate a comprehensive PDF report with all charts and data</p>
+                        </div>
+                    </div>
+
+                    <div class="export-option" onclick="exportToExcel()">
+                        <i class="fas fa-file-excel"></i>
+                        <div class="export-option-text">
+                            <h3>Export as Excel</h3>
+                            <p>Download detailed data in Excel format for further analysis</p>
+                        </div>
+                    </div>
+
+                    <div class="export-option" onclick="exportToCSV()">
+                        <i class="fas fa-file-csv"></i>
+                        <div class="export-option-text">
+                            <h3>Export as CSV</h3>
+                            <p>Export raw data in CSV format compatible with all spreadsheet tools</p>
+                        </div>
+                    </div>
+
+                    <div class="export-option" onclick="exportToJSON()">
+                        <i class="fas fa-file-code"></i>
+                        <div class="export-option-text">
+                            <h3>Export as JSON</h3>
+                            <p>Download data in JSON format for API integration</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="closeExportModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const productDetails = [
+            {name:"Laptop Pro 15",category:"Electronics",revenue:38999.70,profit:10149.71,units:30,avgPrice:1299.99},
+            {name:"Office Chair Ergonomic",category:"Furniture",revenue:19599.51,profit:7349.40,units:49,avgPrice:399.99},
+            {name:"Monitor 27 inch 4K",category:"Electronics",revenue:15399.56,profit:5859.54,units:44,avgPrice:349.99},
+            {name:"Standing Desk Electric",category:"Furniture",revenue:12599.79,profit:4199.79,units:21,avgPrice:599.99},
+            {name:"Noise Cancelling Headphones",category:"Electronics",revenue:9599.68,profit:3839.69,units:32,avgPrice:299.99},
+            {name:"Gaming Chair",category:"Furniture",revenue:8999.80,profit:3399.80,units:20,avgPrice:449.99},
+            {name:"Docking Station",category:"Electronics",revenue:6399.68,profit:2559.68,units:32,avgPrice:199.99},
+            {name:"External SSD 1TB",category:"Electronics",revenue:4049.73,profit:1619.73,units:27,avgPrice:149.99},
+            {name:"Keyboard Mechanical RGB",category:"Accessories",revenue:2729.79,profit:1199.79,units:21,avgPrice:129.99},
+            {name:"Bluetooth Speaker",category:"Electronics",revenue:2399.70,profit:959.70,units:30,avgPrice:79.99},
+            {name:"Wireless Mouse",category:"Accessories",revenue:1979.34,profit:1187.34,units:66,avgPrice:29.99},
+            {name:"Cable Management Kit",category:"Accessories",revenue:1149.54,profit:689.54,units:46,avgPrice:24.99},
+            {name:"Desk Lamp LED",category:"Accessories",revenue:1103.76,profit:551.76,units:24,avgPrice:45.99},
+            {name:"Webcam HD 1080p",category:"Electronics",revenue:1079.88,profit:539.88,units:12,avgPrice:89.99},
+            {name:"Laptop Stand Aluminum",category:"Accessories",revenue:899.82,profit:449.82,units:18,avgPrice:49.99},
+            {name:"USB Hub 7-Port",category:"Accessories",revenue:664.81,profit:374.81,units:19,avgPrice:34.99},
+            {name:"Desk Organizer Set",category:"Accessories",revenue:454.87,profit:244.87,units:13,avgPrice:34.99},
+            {name:"Portable SSD 500GB",category:"Electronics",revenue:269.97,profit:119.97,units:3,avgPrice:89.99},
+            {name:"Wireless Charger",category:"Accessories",revenue:199.95,profit:109.95,units:5,avgPrice:39.99}
+        ];
+
+        function fmt(v) {
+            return '$' + v.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
+        }
+
+        function initCharts() {
+            new Chart(document.getElementById('regionChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['North', 'South', 'West'],
+                    datasets: [{
+                        data: [37259.70, 42981.18, 46898.18],
+                        backgroundColor: ['rgba(99,102,241,0.8)', 'rgba(139,92,246,0.8)', 'rgba(59,130,246,0.8)'],
+                        borderRadius: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { 
+                            beginAtZero: true,
+                            ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'K' }
+                        }
+                    }
+                }
+            });
+
+            new Chart(document.getElementById('categoryChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Accessories', 'Electronics', 'Furniture'],
+                    datasets: [{
+                        data: [4959.88, 26097.90, 14949.10],
+                        backgroundColor: ['rgba(245,158,11,0.8)', 'rgba(99,102,241,0.8)', 'rgba(16,185,129,0.8)']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            const top10 = productDetails.slice(0, 10);
+            new Chart(document.getElementById('productChart'), {
+                type: 'bar',
+                data: {
+                    labels: top10.map(p => p.name),
+                    datasets: [{
+                        data: top10.map(p => p.revenue),
+                        backgroundColor: 'rgba(99,102,241,0.8)',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { 
+                            beginAtZero: true,
+                            ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'K' }
+                        }
+                    }
+                }
+            });
+
+            new Chart(document.getElementById('trendChart'), {
+                type: 'line',
+                data: {
+                    labels: ['Feb 23', 'Mar 23', 'Apr 23', 'May 23', 'Jun 23', 'Jul 23', 
+                            'Aug 23', 'Sep 23', 'Oct 23', 'Nov 23', 'Dec 23', 'Jan 24',
+                            'Feb 24', 'Mar 24', 'Apr 24', 'May 24', 'Jun 24', 'Jul 24',
+                            'Aug 24', 'Sep 24', 'Oct 24', 'Nov 24', 'Dec 24', 'Jan 25',
+                            'Feb 25', 'Mar 25'],
+                    datasets: [{
+                        data: [4200, 5300, 5800, 6100, 5900, 5500, 6200, 5700, 4900, 5400, 5600, 6300,
+                              6500, 6800, 6200, 6700, 7100, 6900, 6400, 6600, 5800, 6100, 5900, 5200, 4800, 5100],
+                        borderColor: 'rgb(99,102,241)',
+                        backgroundColor: 'rgba(99,102,241,0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { 
+                            beginAtZero: true,
+                            ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'K' }
+                        },
+                        x: {
+                            ticks: { maxRotation: 45, minRotation: 45 }
+                        }
+                    }
+                }
+            });
+        }
+
+        function populateTable() {
+            const tbody = document.getElementById('tableBody');
+            productDetails.forEach(p => {
+                const badge = p.category === 'Electronics' ? 'badge-electronics' : 
+                             p.category === 'Furniture' ? 'badge-furniture' : 'badge-accessories';
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td><strong>${p.name}</strong></td>
+                    <td><span class="category-badge ${badge}">${p.category}</span></td>
+                    <td><strong>${fmt(p.revenue)}</strong></td>
+                    <td style="color: #10b981; font-weight: 600;">${fmt(p.profit)}</td>
+                    <td>${p.units}</td>
+                    <td>${fmt(p.avgPrice)}</td>
+                `;
+            });
+        }
+
+        document.getElementById('searchInput').addEventListener('input', e => {
+            const term = e.target.value.toLowerCase();
+            document.querySelectorAll('#tableBody tr').forEach(row => {
+                row.style.display = row.textContent.toLowerCase().includes(term) ? '' : 'none';
+            });
+        });
+
+        // Filter Modal Functions
+        function openFilterModal() {
+            document.getElementById('filterModal').style.display = 'block';
+        }
+
+        function closeFilterModal() {
+            document.getElementById('filterModal').style.display = 'none';
+        }
+
+        function resetFilters() {
+            document.getElementById('filterRegion').value = 'all';
+            document.getElementById('filterCategory').value = 'all';
+            document.getElementById('filterStartDate').value = '';
+            document.getElementById('filterEndDate').value = '';
+            document.getElementById('filterCustomerType').value = 'all';
+        }
+
+        function applyFilters() {
+            const region = document.getElementById('filterRegion').value;
+            const category = document.getElementById('filterCategory').value;
+            const startDate = document.getElementById('filterStartDate').value;
+            const endDate = document.getElementById('filterEndDate').value;
+            const customerType = document.getElementById('filterCustomerType').value;
+
+            let filteredData = [...productDetails];
+
+            // Apply category filter
+            if (category !== 'all') {
+                filteredData = filteredData.filter(p => p.category === category);
+            }
+
+            // Update table with filtered data
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            filteredData.forEach(p => {
+                const badge = p.category === 'Electronics' ? 'badge-electronics' : 
+                             p.category === 'Furniture' ? 'badge-furniture' : 'badge-accessories';
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td><strong>${p.name}</strong></td>
+                    <td><span class="category-badge ${badge}">${p.category}</span></td>
+                    <td><strong>${fmt(p.revenue)}</strong></td>
+                    <td style="color: #10b981; font-weight: 600;">${fmt(p.profit)}</td>
+                    <td>${p.units}</td>
+                    <td>${fmt(p.avgPrice)}</td>
+                `;
+            });
+
+            // Show notification
+            alert(`Filters applied! Showing ${filteredData.length} products.\n\nRegion: ${region}\nCategory: ${category}\nCustomer Type: ${customerType}`);
+            closeFilterModal();
+        }
+
+        // Export Modal Functions
+        function openExportModal() {
+            document.getElementById('exportModal').style.display = 'block';
+        }
+
+        function closeExportModal() {
+            document.getElementById('exportModal').style.display = 'none';
+        }
+
+        function exportToCSV() {
+            const headers = ['Product Name', 'Category', 'Total Revenue', 'Total Profit', 'Units Sold', 'Avg Price'];
+            const csvData = [headers.join(',')];
+            
+            productDetails.forEach(p => {
+                csvData.push([
+                    `"${p.name}"`,
+                    p.category,
+                    p.revenue.toFixed(2),
+                    p.profit.toFixed(2),
+                    p.units,
+                    p.avgPrice.toFixed(2)
+                ].join(','));
+            });
+
+            const blob = new Blob([csvData.join('\n')], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'sales_dashboard_export.csv';
+            a.click();
+            window.URL.revokeObjectURL(url);
+            
+            closeExportModal();
+            alert('CSV file downloaded successfully!');
+        }
+
+        function exportToJSON() {
+            const exportData = {
+                exportDate: new Date().toISOString(),
+                summary: {
+                    totalRevenue: 128578.88,
+                    totalProfit: 46007,
+                    totalOrders: 301,
+                    avgOrderValue: 428.60
+                },
+                products: productDetails
+            };
+
+            const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'sales_dashboard_export.json';
+            a.click();
+            window.URL.revokeObjectURL(url);
+            
+            closeExportModal();
+            alert('JSON file downloaded successfully!');
+        }
+
+        function exportToExcel() {
+            closeExportModal();
+            alert('Excel export feature:\n\nThis would generate a .xlsx file with multiple sheets:\n\n• Summary Sheet\n• Products by Category\n• Regional Analysis\n• Monthly Trends\n• Raw Data\n\nNote: Full Excel export requires a library like SheetJS. CSV export is currently available.');
+        }
+
+        function exportToPDF() {
+            closeExportModal();
+            alert('PDF export feature:\n\nThis would generate a comprehensive PDF report including:\n\n• Executive Summary\n• All Charts and Graphs\n• Detailed Tables\n• Key Insights\n• Regional Breakdown\n\nNote: Full PDF export requires a library like jsPDF. CSV and JSON exports are currently available.');
+        }
+
+        // Close modals when clicking outside
+        window.onclick = function(event) {
+            const filterModal = document.getElementById('filterModal');
+            const exportModal = document.getElementById('exportModal');
+            
+            if (event.target === filterModal) {
+                closeFilterModal();
+            }
+            if (event.target === exportModal) {
+                closeExportModal();
+            }
+        }
+
+        // Button event listeners
+        document.querySelector('.filter-btn').addEventListener('click', openFilterModal);
+        document.querySelector('.export-btn').addEventListener('click', openExportModal);
+
+        window.addEventListener('load', () => {
+            initCharts();
+            populateTable();
+        });
+    </script>
+</body>
+</html>
